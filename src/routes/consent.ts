@@ -3,18 +3,12 @@
 
 import express from "express"
 import urljoin from "url-join"
-import csrf from "csurf"
+import { csrfProtection, generateCsrfToken } from "../csrf"
 import { hydraAdmin } from "../config"
 import { idTokenClaims } from "../claims"
 import { oidcConformityMaybeFakeSession } from "./stub/oidc-cert"
 import { AcceptOAuth2ConsentRequestSession } from "@ory/hydra-client-fetch"
 
-// Sets up csrf protection
-const csrfProtection = csrf({
-  cookie: {
-    sameSite: "lax",
-  },
-})
 const router = express.Router()
 
 router.get("/", csrfProtection, (req, res, next) => {
@@ -65,7 +59,7 @@ router.get("/", csrfProtection, (req, res, next) => {
 
       // If consent can't be skipped we MUST show the consent UI.
       res.render("consent", {
-        csrfToken: req.csrfToken(),
+        csrfToken: generateCsrfToken(req, res),
         challenge: challenge,
         // We have a bunch of data available from the response, check out the API docs to find what these values mean
         // and what additional data you have available.

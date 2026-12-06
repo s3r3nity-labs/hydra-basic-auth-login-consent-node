@@ -2,7 +2,7 @@
 // super admins (admin flag from the poste.io export).
 
 import express from "express"
-import csrf from "csurf"
+import { csrfProtection, generateCsrfToken } from "../csrf"
 import { sessionSub } from "./account"
 import { posteUser, posteUsersKnown, similarMailboxes } from "../poste"
 import {
@@ -19,7 +19,6 @@ import {
 } from "../store"
 
 const router = express.Router()
-const csrfProtection = csrf({ cookie: { sameSite: "lax" } })
 
 const ORG_ID = /^[a-z0-9][a-z0-9-]{0,62}$/ // like Pangolin's organization IDs
 const ROLES = ["admin", "member", "none"]
@@ -61,7 +60,7 @@ const renderAdmin = (req: express.Request, res: express.Response, pending?: Pend
   }))
   res.render("admin", {
     title: "Users and organizations",
-    csrfToken: req.csrfToken(),
+    csrfToken: generateCsrfToken(req, res),
     orgs,
     users,
     pending,
