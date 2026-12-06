@@ -3,7 +3,7 @@
 
 import express from "express"
 import urljoin from "url-join"
-import csrf from "csurf"
+import { csrfProtection, generateCsrfToken } from "../csrf"
 import { hydraAdmin } from "../config"
 import { hasTotp, recordLogin } from "../store"
 import { secureCookies } from "../secret"
@@ -12,12 +12,6 @@ import { oidcConformityMaybeFakeAcr } from "./stub/oidc-cert"
 import https from "https";
 
 
-// Sets up csrf protection
-const csrfProtection = csrf({
-  cookie: {
-    sameSite: "lax",
-  },
-})
 const router = express.Router()
 
 router.get("/", csrfProtection, (req, res, next) => {
@@ -57,7 +51,7 @@ router.get("/", csrfProtection, (req, res, next) => {
 
       // If authentication can't be skipped we MUST show the login UI.
       res.render("login", {
-        csrfToken: req.csrfToken(),
+        csrfToken: generateCsrfToken(req, res),
         challenge: challenge,
         action: urljoin(process.env.BASE_URL || "", "/login"),
         hint: body.oidc_context?.login_hint || "",
@@ -111,7 +105,7 @@ router.post("/", csrfProtection, (req, res, next) => {
   const mailReq = https.request(options, (response) => {
     if (response.statusCode === 401) {
       return res.render("login", {
-        csrfToken: req.csrfToken(),
+        csrfToken: generateCsrfToken(req, res),
         challenge,
         action: urljoin(process.env.BASE_URL || "", "/login"),
         hint: email,
@@ -154,7 +148,7 @@ const PENDING_MS = 5 * 60 * 1000
 const renderSecondFactor = (req: express.Request, res: express.Response, clientName: string, error: string) =>
   res.render("totp", {
     title: "Two-factor login",
-    csrfToken: req.csrfToken(),
+    csrfToken: generateCsrfToken(req, res),
     action: urljoin(process.env.BASE_URL || "", "/login/totp"),
     clientName,
     error,

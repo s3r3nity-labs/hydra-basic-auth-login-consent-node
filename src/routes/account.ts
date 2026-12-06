@@ -4,7 +4,7 @@
 
 import crypto from "crypto"
 import express from "express"
-import csrf from "csurf"
+import { csrfProtection, generateCsrfToken } from "../csrf"
 import QRCode from "qrcode"
 import { disableTotp, enableTotp, getProfile, hasTotp, orgsOf, recoveryCodesLeft, replaceRecoveryCodes, setName } from "../store"
 import { secretConfigured } from "../secret"
@@ -14,7 +14,6 @@ import { posteUser } from "../poste"
 import { adminLinks } from "../adminLinks"
 
 const router = express.Router()
-const csrfProtection = csrf({ cookie: { sameSite: "lax" } })
 
 const clientId = process.env.ACCOUNT_CLIENT_ID || ""
 const clientSecret = process.env.ACCOUNT_CLIENT_SECRET || ""
@@ -87,7 +86,7 @@ router.get("/", csrfProtection, (req, res) => {
   const defaultName = poste?.name || localPart(sub)
   res.render("account", {
     title: "Your account",
-    csrfToken: req.csrfToken(),
+    csrfToken: generateCsrfToken(req, res),
     email: sub,
     ownName: profile?.name || "",
     defaultName,
@@ -191,7 +190,7 @@ const requireSession = (req: express.Request, res: express.Response) => {
 const renderSetup = async (req: express.Request, res: express.Response, sub: string, secret: string, error: string) =>
   res.render("account-totp", {
     title: "Set up two-factor login",
-    csrfToken: req.csrfToken(),
+    csrfToken: generateCsrfToken(req, res),
     qr: await QRCode.toDataURL(otpauthUrl(secret, sub, totpIssuer), { margin: 1, width: 220 }),
     key: secret.match(/.{1,4}/g)?.join(" "),
     error,
